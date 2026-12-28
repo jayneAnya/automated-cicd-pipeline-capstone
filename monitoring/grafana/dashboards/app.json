@@ -54,7 +54,7 @@
     },
     {
       "id": 2,
-      "title": "Requests in the last hour",
+      "title": "Requests (last hour)",
       "type": "stat",
       "gridPos": {
         "x": 6,
@@ -77,7 +77,11 @@
         "defaults": {
           "unit": "short",
           "min": 0,
-          "decimals": 0
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
         },
         "overrides": []
       }
@@ -106,7 +110,20 @@
       "fieldConfig": {
         "defaults": {
           "unit": "percentunit",
-          "min": 0
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.05
+              }
+            ]
+          }
         },
         "overrides": []
       }
@@ -135,7 +152,11 @@
       "fieldConfig": {
         "defaults": {
           "unit": "bytes",
-          "min": 0
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          }
         },
         "overrides": []
       }

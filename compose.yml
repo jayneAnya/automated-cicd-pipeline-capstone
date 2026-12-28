@@ -16,7 +16,7 @@ services:
         condition: service_healthy
 
   grafana:
-    image: grafana/grafana:13.4.1
+    image: grafana/grafana:13.3.1
     environment:
       # View-only access without a password, so there are no credentials to manage.
       GF_AUTH_ANONYMOUS_ENABLED: 'true'
