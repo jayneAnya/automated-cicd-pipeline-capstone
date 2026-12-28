@@ -8,7 +8,9 @@ ARG VITE_COMMIT_SHA=local
 ENV VITE_APP_ENV=$VITE_APP_ENV VITE_COMMIT_SHA=$VITE_COMMIT_SHA
 RUN npm run build && npm prune --omit=dev
 
-FROM node:22-alpine
+FROM node:22-alpine AS runtime
+# Security fixes often reach Alpine before the Node.js image is rebuilt.
+RUN apk upgrade --no-cache
 # The app only needs Node.js itself; package managers would add attack surface.
 RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn-* /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
