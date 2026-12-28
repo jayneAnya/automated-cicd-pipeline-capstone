@@ -1,0 +1,27 @@
+name: Uptime
+
+# GitHub emails the repository owner when a scheduled run fails.
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Check production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request the page and the API
+        run: |
+          for path in / /api/checks; do
+            curl --fail --silent --show-error --output /dev/null --max-time 15 \
+              --retry 3 --retry-all-errors \
+              --write-out "$path: HTTP %{http_code} in %{time_total}s\n" "$SITE$path" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+        shell: bash
+        env:
+          SITE: https://helpful-palmier-bb91a8.netlify.app
