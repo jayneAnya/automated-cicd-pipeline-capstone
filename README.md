@@ -5,6 +5,8 @@
 
 A small React app for tracking whether a release is ready to ship, delivered by a GitHub Actions pipeline. Every change is linted, tested, audited and built. Changes that reach `main` are deployed to staging, tested there, and released to production after a manual approval.
 
+**Live sites:** [Production](https://helpful-palmier-bb91a8.netlify.app) · [Staging](https://staging--helpful-palmier-bb91a8.netlify.app)
+
 ## Pipeline architecture
 
 ```mermaid
@@ -51,6 +53,30 @@ Both environments, `staging` and `production`, are defined under **Settings → 
 | `APP_URL` | Variable | Each environment | Staging: `https://staging--<site>.netlify.app`<br>Production: `https://<site>.netlify.app` |
 
 The token is available only to deployment jobs. CI and pull requests never receive it.
+
+## Evidence of successful runs
+
+These runs took commit `32894a7` from push to production: [CI run](https://github.com/jayneAnya/automated-cicd-pipeline-capstone/actions/runs/52286233709) and [CD run](https://github.com/jayneAnya/automated-cicd-pipeline-capstone/actions/runs/52286363058).
+
+**CI: all five jobs passed**
+
+![CI run with lint, unit tests, security audit, build and E2E tests passed](docs/evidence/3-ci-success.png)
+
+**CD: staging deployed, production waiting for manual approval**
+
+![CD run paused with a request to review the production deployment](docs/evidence/1-approval.png)
+
+**CD: production deployed after approval**
+
+![CD run with staging and production both passed](docs/evidence/2-cd-success.png)
+
+**The live production site**
+
+![Release Checklist app showing environment production and commit 32894a7](docs/evidence/4-live-site.png)
+
+**Status badges**
+
+![README on GitHub with the CI and CD badges passing](docs/evidence/5-readme-badges.png)
 
 ## Running locally
 
