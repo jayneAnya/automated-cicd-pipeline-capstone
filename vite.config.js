@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react()],
   // `npm start` provides the API during development.
-  server: { proxy: { '/api': 'http://localhost:3000' } },
+  server: { proxy: { '/api': 'http://localhost:8085' } },
   test: {
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.{js,jsx}'],

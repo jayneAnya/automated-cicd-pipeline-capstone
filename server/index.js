@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
 
-const port = Number(process.env.PORT ?? 3000);
+const port = Number(process.env.PORT ?? 8085);
 const server = createApp({ distDir: fileURLToPath(new URL('../dist', import.meta.url)) });
 
 server.listen(port, () => console.log(`Listening on port ${port}`));
