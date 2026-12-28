@@ -1,4 +1,4 @@
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
@@ -8,7 +8,7 @@ ARG VITE_COMMIT_SHA=local
 ENV VITE_APP_ENV=$VITE_APP_ENV VITE_COMMIT_SHA=$VITE_COMMIT_SHA
 RUN npm run build && npm prune --omit=dev
 
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 # Security fixes often reach Alpine before the Node.js image is rebuilt.
 RUN apk upgrade --no-cache
 # The app only needs Node.js itself; package managers would add attack surface.
