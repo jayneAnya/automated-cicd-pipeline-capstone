@@ -40,6 +40,15 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm run test:integration
+
   security:
     name: Security audit
     runs-on: ubuntu-latest
@@ -96,3 +105,86 @@ jobs:
           path: playwright-report
           if-no-files-found: ignore
           retention-days: 7
+
+  container:
+    name: Container build, scan and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          load: true
+          tags: release-checklist:ci
+          build-args: VITE_COMMIT_SHA=${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          # Always rebuild the final stage, so a cached layer cannot hold back security updates.
+          no-cache-filters: runtime
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan the image for known vulnerabilities
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: release-checklist:ci
+          severity-cutoff: high
+          only-fixed: true
+          fail-build: true
+          output-format: table
+
+      - name: Check the Prometheus configuration
+        run: >
+          docker run --rm -v "$PWD/monitoring:/etc/prometheus:ro" --entrypoint promtool
+          prom/prometheus:v3.17.0 check config /etc/prometheus/prometheus.yml
+
+      - run: docker run -d --name app -p 8085:8085 release-checklist:ci
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/setup-playwright
+      - name: Test the running container
+        run: |
+          timeout 30 sh -c 'until curl -fs localhost:8085/healthz; do sleep 1; done'
+          npm run test:e2e
+        env:
+          BASE_URL: http://localhost:8085
+          EXPECTED_ENV: container
+          EXPECTED_SHA: ${{ github.sha }}
+      - if: failure()
+        run: docker logs app
+
+      - run: docker save release-checklist:ci | gzip > image.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image
+          path: image.tar.gz
+          retention-days: 1
+
+  # Publishes the exact image that was scanned and tested, once everything else has passed.
+  publish:
+    name: Publish image to GHCR
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [lint, unit, integration, security, e2e, container]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: image
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - run: |
+          docker load < image.tar.gz
+          # Registry names must be lowercase.
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          for tag in "$GITHUB_SHA" latest; do
+            docker tag release-checklist:ci "$image:$tag"
+            docker push "$image:$tag"
+          done

@@ -48,7 +48,7 @@ jobs:
           VITE_COMMIT_SHA: ${{ inputs.sha }}
 
       - name: Deploy to Netlify
-        run: npx --yes netlify-cli@27.33.0 deploy --no-build --dir=dist --message "$SHA" $NETLIFY_ARGS
+        run: npx --yes netlify-cli@27.33.0 deploy --no-build --dir=dist --functions=netlify/functions --message "$SHA" $NETLIFY_ARGS
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID }}
