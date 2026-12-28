@@ -2,11 +2,12 @@ import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
+  // Five checks come from the API; the offline fallback has only four.
+  await expect(page.getByRole('checkbox')).toHaveCount(5);
 });
 
 test('loads the expected build @smoke', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Release Checklist' })).toBeVisible();
-  await expect(page.getByRole('checkbox')).toHaveCount(4);
   // The pipeline sets these, so a stale or misconfigured deployment fails here.
   if (process.env.EXPECTED_ENV) {
     await expect(page.getByTestId('environment')).toHaveText(process.env.EXPECTED_ENV);

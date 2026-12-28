@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { addItem, loadItems, removeItem, saveItems, summarize, toggleItem } from './checklist.js';
+import { fetchChecks } from './api.js';
+import { addItem, defaultItems, loadItems, removeItem, saveItems, summarize, toggleItem } from './checklist.js';
 import { config } from './config.js';
 
 export default function App() {
@@ -7,7 +8,18 @@ export default function App() {
   const [draft, setDraft] = useState('');
   const { done, total, ready } = summarize(items);
 
-  useEffect(() => saveItems(items), [items]);
+  // First visit: replace the built-in list with the API's, unless it was already edited.
+  // If the API is unreachable, the built-in list stays.
+  useEffect(() => {
+    if (loadItems() !== defaultItems) return;
+    fetchChecks()
+      .then((checks) => setItems((current) => (current === defaultItems ? checks : current)))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (items !== defaultItems) saveItems(items);
+  }, [items]);
 
   function handleSubmit(event) {
     event.preventDefault();

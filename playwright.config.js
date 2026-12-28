@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// With BASE_URL set the tests run against that deployment; otherwise against a local preview of dist/.
+// With BASE_URL set the tests run against that deployment; otherwise against the local server and dist/.
 const baseURL = process.env.BASE_URL;
 
 export default defineConfig({
@@ -13,5 +13,5 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: baseURL
     ? undefined
-    : { command: 'npm run preview', url: 'http://localhost:4173', reuseExistingServer: !process.env.CI },
+    : { command: 'npm start', env: { PORT: '4173' }, url: 'http://localhost:4173/healthz', reuseExistingServer: !process.env.CI },
 });

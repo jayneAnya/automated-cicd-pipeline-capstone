@@ -16,7 +16,7 @@ export default [
     rules: { ...reactHooks.configs.recommended.rules },
   },
   {
-    files: ['*.config.js', 'scripts/**', 'tests/e2e/**'],
+    files: ['*.config.js', 'scripts/**', 'server/**', 'netlify/**', 'tests/e2e/**', 'tests/integration/**'],
     languageOptions: { globals: globals.node },
   },
 ];
