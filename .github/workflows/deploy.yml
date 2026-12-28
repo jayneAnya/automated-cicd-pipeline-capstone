@@ -1,0 +1,75 @@
+name: Deploy
+
+# Called by cd.yml once per environment: build, deploy to Netlify, then test the live site.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment to deploy to; also shown in the app's footer
+        type: string
+        required: true
+      sha:
+        description: Commit to deploy
+        type: string
+        required: true
+      netlify-args:
+        description: Selects the Netlify target
+        type: string
+        required: true
+      test-args:
+        description: Extra Playwright arguments; empty runs every E2E test
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.APP_URL }}
+    # One deployment per environment at a time, never cut off halfway.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: ./.github/actions/setup
+
+      - run: npm run build
+        env:
+          VITE_APP_ENV: ${{ inputs.environment }}
+          VITE_COMMIT_SHA: ${{ inputs.sha }}
+
+      - name: Deploy to Netlify
+        run: npx --yes netlify-cli@27.33.0 deploy --no-build --dir=dist --message "$SHA" $NETLIFY_ARGS
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ vars.NETLIFY_SITE_ID }}
+          NETLIFY_ARGS: ${{ inputs.netlify-args }}
+          SHA: ${{ inputs.sha }}
+
+      - uses: ./.github/actions/setup-playwright
+      - name: Test the deployed site
+        run: |
+          : "${BASE_URL:?Set the APP_URL variable on this environment}"
+          npm run test:e2e -- $TEST_ARGS
+        env:
+          BASE_URL: ${{ vars.APP_URL }}
+          EXPECTED_ENV: ${{ inputs.environment }}
+          EXPECTED_SHA: ${{ inputs.sha }}
+          TEST_ARGS: ${{ inputs.test-args }}
+
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-${{ inputs.environment }}
+          path: playwright-report
+          if-no-files-found: ignore
+          retention-days: 7

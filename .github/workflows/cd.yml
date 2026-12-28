@@ -1,0 +1,35 @@
+name: CD
+
+# Runs after CI finishes on main, and only deploys if CI passed.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  staging:
+    name: Staging
+    # The event check keeps pull requests out, including forks whose branch is called main.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event != 'pull_request'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+      sha: ${{ github.event.workflow_run.head_sha }}
+      netlify-args: --alias staging
+    secrets: inherit
+
+  # Waits here for a reviewer, as configured on the "production" environment.
+  production:
+    name: Production
+    needs: staging
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production
+      sha: ${{ github.event.workflow_run.head_sha }}
+      netlify-args: --prod
+      test-args: --grep @smoke
+    secrets: inherit

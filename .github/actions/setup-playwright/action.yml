@@ -1,0 +1,13 @@
+name: Set up Playwright
+description: Install Chromium for the end-to-end tests, reusing a cached download when the lockfile is unchanged.
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+    # Skips the browser download on a cache hit, but still installs the system libraries.
+    - shell: bash
+      run: npx playwright install --with-deps --only-shell chromium
